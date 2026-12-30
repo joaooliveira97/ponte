@@ -220,7 +220,11 @@ $('year').onchange = e => { push(); S.year = +e.target.value; focus = null; drop
 $('undo').onclick = undo;
 $('menu').onclick = e => { const m = e.target.dataset.m; if (!m) return; $('menu').hidePopover();
   if (m === 'share') { $('code').value = JSON.stringify(S); $('msg').textContent = ''; $('share').showModal(); return; }
+  if (m === 'wipe') {                                      // apaga mesmo: nem o histórico para desfazer fica
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Confirmar: apagar tudo'; $('menu').showPopover(); return; }
+    S = empty(); hist = []; act = 0; tool = 'vac'; drop(); draw(); try { localStorage.removeItem(KEY); } catch {} $('live').textContent = 'Dados apagados'; return; }
   push(); S = m === 'empty' ? empty() : sample(); act = 0; tool = 'vac'; drop(); draw(); };
+$('menu').ontoggle = e => { if (e.newState === 'closed') { const b = $('menu').querySelector('[data-m=wipe]'); setTimeout(() => { if (!$('menu').matches(':popover-open')) { delete b.dataset.sure; b.textContent = 'Apagar dados deste browser'; } }, 200); } };
 $('done').onclick = () => $('share').close();
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText($('code').value); $('msg').textContent = 'Copiado.'; } catch { $('code').select(); $('msg').textContent = 'Selecionado. Copia com o teclado.'; } };
 $('load').onclick = () => { let s = null; try { s = clean(JSON.parse($('code').value)); } catch {}

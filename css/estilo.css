@@ -19,6 +19,7 @@ button:active:not(.d,:disabled){transform:scale(.97)}button:disabled{opacity:.35
 .main{background:var(--tint);color:var(--on-tint)}.plain{background:none;color:var(--tint);padding:0 8px}
 :focus-visible{outline:3px solid var(--tint);outline-offset:2px}
 .note,#hint{font-size:.875rem;color:var(--soft)}.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+footer{display:grid;gap:4px;padding:4px 6px;max-width:68ch}footer details{display:grid}footer p+p{margin-top:8px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-underline-offset:3px}a{color:var(--tint)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 
 /* Barra superior translúcida: o calendário passa por baixo */

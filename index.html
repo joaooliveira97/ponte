@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-PT"><head><meta charset="utf-8"><title>Marcação de férias</title>
 <meta name="claude:search" content="Planeador de férias para uma ou várias pessoas em Portugal. Marca-se dias num calendário anual com feriados, definem-se regras para todos e exceções por pessoa, e recebem-se sugestões em diff para aproveitar pontes e dias em conjunto. Visual sóbrio inspirado nas apps da Apple, com uma cor por pessoa e amarelo nos dias em conjunto. Também: mapa de férias, vacation planner.">
+<!-- Garante que os dados ficam no browser: a página não pode fazer pedidos, enviar formulários nem carregar nada de outros sites. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icone.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
@@ -10,7 +14,7 @@
   <select id="year" class="pick" aria-label="Ano"><option>2027</option><option>2028</option></select>
   <button id="undo" class="icon" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
   <button id="more" class="icon" aria-label="Mais opções" title="Mais opções" popovertarget="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
-  <div id="menu" popover><button data-m="share">Guardar ou abrir plano</button><button data-m="empty">Começar plano vazio</button><button data-m="sample">Abrir plano de exemplo</button></div>
+  <div id="menu" popover><button data-m="share">Guardar ou abrir plano</button><button data-m="empty">Começar plano vazio</button><button data-m="sample">Abrir plano de exemplo</button><button data-m="wipe" class="warn">Apagar dados deste browser</button></div>
 </header>
 <main>
   <div id="left">
@@ -19,7 +23,14 @@
     <div id="sum"></div>
     <div id="cal"></div>
     <div class="key" style="--c:var(--p0)"><span><i class="l v s e"></i>férias</span><span><i class="l k s e"></i>fixo, não mexer</span><span><i class="l r s e"></i>folga dentro da pausa</span><span><i class="l x"></i>bloqueado</span><span><i class="l add s e"></i>sugestão de juntar</span><span><i class="l del s e"></i>sugestão de tirar</span><span><i class="sun"></i>todos de folga</span></div>
-    <p class="note">O plano fica guardado só neste browser.</p>
+    <footer class="note">
+      <p>As sugestões e os feriados são uma ajuda. Confirma as datas com a tua empresa antes de marcares seja o que for.</p>
+      <details><summary>Privacidade e sobre o projeto</summary>
+        <p>O que introduzes fica guardado só neste browser. O site não recebe nem guarda esses dados, e não usa cookies, contas ou estatísticas. Podes apagá-los em Mais opções, "Apagar dados deste browser".</p>
+        <p>A página está alojada no GitHub Pages, que regista o endereço IP de quem a visita <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">por razões de segurança</a>.</p>
+        <p>Projeto pessoal e gratuito, feito com IA. O <a href="https://github.com/joaooliveira97/ponte">código está no GitHub</a>.</p>
+      </details>
+    </footer>
   </div>
   <div id="scrim"></div>
   <aside id="side" aria-label="Sugestões e regras">
