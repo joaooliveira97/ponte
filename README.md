@@ -1,5 +1,7 @@
 # Ponte
 
+> Em beta. A versão atual está no rodapé da página.
+
 Página para planear férias, sozinho ou em conjunto: marca os dias num calendário com os feriados portugueses e sugere os melhores dias para aproveitar pontes.
 
 **Usar:** https://joaooliveira97.github.io/ponte/

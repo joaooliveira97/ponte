@@ -8,3 +8,4 @@
 - **Alterações ao motor** têm de passar `node --test testes/*.test.js`.
 - **Design:** segue `DESIGN.md`. Textos em português de Portugal.
 - **Se um dia houver** contas, sincronização, estatísticas ou pagamentos, é preciso rever o RGPD e acrescentar política de privacidade antes de publicar.
+- **Versão:** está só em `index.html` (`#versao`) e segue o SemVer. Muda-a quando uma alteração for visível para quem usa a página.
