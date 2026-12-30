@@ -31,3 +31,7 @@ Cada push para `main` corre os testes e, se passarem, publica a página no GitHu
 ## Feito com IA
 
 O código, o design e os textos deste projeto foram feitos com IA (Claude, da Anthropic), a partir das ideias e decisões do autor. As sugestões e os feriados são uma ajuda: confirma sempre as datas com a tua empresa.
+
+## Licença
+
+[MIT](LICENSE)
