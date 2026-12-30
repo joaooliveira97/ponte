@@ -1,10 +1,11 @@
-// Motor de férias: feriados, pausas e sugestões. Sem dependências; corre no browser e em Node.
-const Motor = (() => {
+// Vacation engine: holidays, breaks and suggestions. No dependencies; runs in the browser and in Node.
+// Holiday names are shown to people, so they are in Portuguese.
+const Engine = (() => {
   const DAY = 864e5;
-  const num = (y, m, d) => Date.UTC(y, m - 1, d) / DAY;            // dia → número inteiro
+  const num = (y, m, d) => Date.UTC(y, m - 1, d) / DAY;            // day → integer
   const iso = n => new Date(n * DAY).toISOString().slice(0, 10);
   const parse = s => Date.parse(s) / DAY;
-  const wd = n => new Date(n * DAY).getUTCDay();                    // 0 = domingo
+  const wd = n => new Date(n * DAY).getUTCDay();                    // 0 = Sunday
 
   function easter(y) {                                              // Meeus/Jones/Butcher
     const a = y % 19, b = y / 100 | 0, c = y % 100, d = b >> 2, e = b % 4, f = (b + 8) / 25 | 0,
@@ -13,7 +14,7 @@ const Motor = (() => {
     return num(y, q / 31 | 0, q % 31 + 1);
   }
 
-  // person: { municipal: 'MM-DD' | '', carnaval: bool, off: { 'AAAA-MM-DD': true (folga) | false (trabalha) } }
+  // person: { municipal: 'MM-DD' | '', carnival: bool, off: { 'YYYY-MM-DD': true (day off) | false (working day) } }
   function holidays(y, person) {
     const p = easter(y), H = new Map([
       [num(y, 1, 1), 'Ano Novo'], [p - 2, 'Sexta-feira Santa'], [p, 'Páscoa'], [num(y, 4, 25), 'Dia da Liberdade'],
@@ -21,7 +22,7 @@ const Motor = (() => {
       [num(y, 8, 15), 'Assunção de Nossa Senhora'], [num(y, 10, 5), 'Implantação da República'],
       [num(y, 11, 1), 'Todos os Santos'], [num(y, 12, 1), 'Restauração da Independência'],
       [num(y, 12, 8), 'Imaculada Conceição'], [num(y, 12, 25), 'Natal']]);
-    if (person.carnaval) H.set(p - 47, 'Carnaval');
+    if (person.carnival) H.set(p - 47, 'Carnaval');
     if (person.municipal) {
       const [m, d] = person.municipal.split('-').map(Number), n = num(y, m, d);
       if (!H.has(n)) H.set(n, 'Feriado municipal');
@@ -34,8 +35,8 @@ const Motor = (() => {
     return H;
   }
 
-  // Calendário de uma pessoa, com margem de dias antes e depois do ano
-  // para uma pausa no Natal contar também o fim de semana de janeiro.
+  // One person's calendar, with spare days before and after the year
+  // so that a Christmas break also counts the first weekend of January.
   function calendar(year, person) {
     const lo = num(year, 1, 1) - 15, hi = num(year, 12, 31) + 15, n = hi - lo + 1;
     const hol = new Map([...holidays(year - 1, person), ...holidays(year, person), ...holidays(year + 1, person)]);
@@ -54,7 +55,7 @@ const Motor = (() => {
     return v;
   };
 
-  // Pausas: sequências de dias de folga que incluem pelo menos um dia de férias.
+  // Breaks: runs of days off that include at least one vacation day.
   function breaks(cal, v) {
     const out = [];
     for (let t = 0; t < cal.n; t++) {
@@ -66,7 +67,7 @@ const Motor = (() => {
     return out;
   }
 
-  // Dias em conjunto: sequências em que todos estão de folga e alguém gasta férias.
+  // Days together: runs in which everyone is off and someone spends a vacation day.
   function shared(cals, vs) {
     const out = [], n = cals[0].n, all = t => cals.every((c, i) => c.base[t] || vs[i][t]);
     if (cals.length < 2) return out;
@@ -80,11 +81,11 @@ const Motor = (() => {
   }
 
   const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
-  // Cada pausa vale os dias que tem para lá de um fim de semana normal.
+  // A break is worth the days it has beyond a normal weekend.
   const own = (cal, v) => sum(breaks(cal, v), b => b.len - 2);
   const score = (cals, vs, w) => sum(cals.map((c, i) => own(c, vs[i])), x => x) + w * sum(shared(cals, vs), r => r.len);
 
-  // Ótimo exato para uma pessoa, com as outras fixas (programação dinâmica sobre os dias úteis).
+  // Exact optimum for one person while the others stay fixed (dynamic programming over working days).
   // rule: { days, min, long, month, lock:Set, block:Set }   others: [{cal, v}]
   function solve(cal, rule, { others = [], w = 0, keep = null, keepW = 0, noise = null } = {}) {
     const { work, n } = cal, N = work.length, R = rule.days, min = Math.max(1, rule.min), long = rule.long;
@@ -96,7 +97,7 @@ const Motor = (() => {
       oOff[t] = others.every(o => o.cal.base[t] || o.v[t]) ? 1 : 0;
       oVac[t] = others.some(o => o.v[t]) ? 1 : 0;
     }
-    const tog = (a, b, mine) => {                                   // dias em conjunto dentro de [a, b]
+    const tog = (a, b, mine) => {                                   // days together within [a, b]
       if (!w || !others.length) return 0;
       let s = 0;
       for (let t = a; t <= b; t++) if (oOff[t]) {
@@ -126,7 +127,7 @@ const Motor = (() => {
       }
     }
     let r = R, g = long > 0 ? 0 : 1;
-    if (f[r * 2 + g] === -Infinity) return null;                    // regras impossíveis de cumprir em conjunto
+    if (f[r * 2 + g] === -Infinity) return null;                    // the rules can't all be met
     const v = new Uint8Array(n);
     for (let i = 0; i < N;) {
       const k = pick[i * S + r * 2 + g];
@@ -139,8 +140,8 @@ const Motor = (() => {
     return v;
   }
 
-  // frozen[i] = plano definitivo: conta para os dias em conjunto mas nunca é alterado.
-  // Várias pessoas: melhora uma de cada vez até estabilizar, a partir de vários pontos de partida.
+  // frozen[i] = final plan: it counts towards days together but is never changed.
+  // Several people: improve one at a time until it settles, from several starting points.
   function suggest(cals, rules, current, w, { keepW = .3, tries = 40, frozen = [] } = {}) {
     const P = cals.length;
     const alone = cals.map((c, i) => frozen[i] ? current[i] : solve(c, rules[i], { keep: current[i], keepW }));
@@ -173,7 +174,7 @@ const Motor = (() => {
     return { vs: best };
   }
 
-  // Regras que o plano atual não cumpre.
+  // Rules that the current plan breaks.
   function check(cal, v, rule) {
     const bs = breaks(cal, v), used = sum(bs, b => b.used);
     const inM = b => { let k = 0; for (let d = b.a; d <= b.b; d++) if (v[d - cal.lo] && (!rule.month || new Date(d * DAY).getUTCMonth() + 1 === rule.month)) k++; return k; };
@@ -182,4 +183,4 @@ const Motor = (() => {
 
   return { num, iso, parse, wd, easter, holidays, calendar, mask, breaks, shared, score, own, solve, suggest, check };
 })();
-if (typeof module !== 'undefined') module.exports = Motor;
+if (typeof module !== 'undefined') module.exports = Engine;

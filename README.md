@@ -1,39 +1,39 @@
 # Ponte
 
-> Em beta. A versão atual está no rodapé da página.
+> In beta. The current version is in the page footer.
 
-Página para planear férias, sozinho ou em conjunto: marca os dias num calendário com os feriados portugueses e sugere os melhores dias para aproveitar pontes.
+A page for planning vacation days, alone or together. Mark days on a calendar that knows the Portuguese public holidays, and get suggestions for the best days to take around them. The name is Portuguese for "bridge", as in taking the day between a holiday and a weekend.
 
-**Usar:** https://joaooliveira97.github.io/ponte/
+**Use it:** https://joaooliveira97.github.io/ponte/ (in Portuguese)
 
-Corre toda no browser, sem backend, dependências ou passo de build.
+It runs entirely in the browser, with no backend, dependencies or build step.
 
-- **Abrir:** abre `index.html` no browser.
-- **Testar:** `node --test testes/*.test.js`
+- **Open:** open `index.html` in a browser.
+- **Test:** `node --test tests/*.test.js`
 
-| Ficheiro | O que tem |
+| File | What it holds |
 | --- | --- |
-| `js/motor.js` | Feriados, pausas e cálculo das sugestões. Não toca na página. |
-| `js/app.js` | Interface e estado. |
-| `testes/` | Testes do motor e da privacidade. |
-| `css/estilo.css` | Tokens e estilos. As regras estão em [DESIGN.md](DESIGN.md). |
+| `js/engine.js` | Holidays, breaks and suggestions. Never touches the page. |
+| `js/app.js` | Interface and state. |
+| `css/style.css` | Tokens and styles. The rules are in [DESIGN.md](DESIGN.md). |
+| `tests/` | Engine and privacy tests. |
 
-## Privacidade
+## Privacy
 
-O que introduzes fica só no teu browser (`localStorage`). O site não recebe, guarda nem partilha esses dados, e não usa contas, cookies ou analytics. Podes apagar tudo no menu da página.
+What you enter stays in your browser (`localStorage`). The site doesn't receive, store or share it, and uses no accounts, cookies or analytics. You can delete everything from the page's menu.
 
-Isto é imposto pela própria página: a Content Security Policy em `index.html` impede qualquer pedido de rede feito pelo código, o envio de formulários e recursos de outros sites. Os testes falham se essa proteção for retirada.
+The page itself enforces this: the Content Security Policy in `index.html` blocks network requests made by the code, form submissions and resources from other sites. The tests fail if that protection is removed.
 
-O GitHub Pages, que aloja a página, regista os endereços IP de quem a visita, [por razões de segurança](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
+GitHub Pages, which hosts the page, logs visitors' IP addresses [for security purposes](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
 
-## Publicação
+## Publishing
 
-Cada push para `main` corre os testes e, se passarem, publica a página no GitHub Pages. Os pull requests só correm os testes.
+Every push to `main` runs the tests and, if they pass, publishes the page to GitHub Pages. Pull requests only run the tests.
 
-## Feito com IA
+## Made with AI
 
-O código, o design e os textos deste projeto foram feitos com IA (Claude, da Anthropic), a partir das ideias e decisões do autor. As sugestões e os feriados são uma ajuda: confirma sempre as datas com a tua empresa.
+The code, design and text of this project were made with AI (Claude, by Anthropic), from the author's ideas and decisions. Suggestions and holidays are only a guide: always confirm dates with your employer.
 
-## Licença
+## License
 
 [MIT](LICENSE)

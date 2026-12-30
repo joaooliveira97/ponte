@@ -1,8 +1,8 @@
-// node --test testes/
-const test = require('node:test'), A = require('node:assert'), M = require('../js/motor.js');
+// node --test tests/*.test.js
+const test = require('node:test'), A = require('node:assert'), M = require('../js/engine.js');
 let s = 3; const R = () => (s = s * 48271 % 2147483647) / 2147483647, ri = (a, b) => a + Math.floor(R() * (b - a + 1));
 
-// Todos os planos possíveis que cumprem as regras, para comparar com o motor.
+// Every possible plan that meets the rules, to compare with the engine.
 function subsets(c, rule) {
   const w = c.work.filter(t => t >= c.first && t <= c.last && !rule.block.has(t + c.lo)), out = [];
   (function rec(i, cur) {
@@ -12,37 +12,37 @@ function subsets(c, rule) {
   })(0, []);
   return out;
 }
-// Um caso ao acaso, com férias possíveis só numa janela de W dias.
+// A random case, with vacation only possible within a window of W days.
 function mk(W, D) {
-  const c = M.calendar(2027, { municipal: ['06-24', '06-13', ''][ri(0, 2)], carnaval: R() < .5 }), a = M.num(2027, 1, 1), st = a + ri(0, 365 - W), block = new Set;
+  const c = M.calendar(2027, { municipal: ['06-24', '06-13', ''][ri(0, 2)], carnival: R() < .5 }), a = M.num(2027, 1, 1), st = a + ri(0, 365 - W), block = new Set;
   for (let d = a; d <= M.num(2027, 12, 31); d++) if (d < st || d >= st + W) block.add(d);
   return { c, rule: { days: D, min: ri(1, 2), long: ri(0, 3), month: 0, block, lock: new Set } };
 }
 
-test('Páscoa e feriados de 2027', () => {
+test('Easter and 2027 holidays', () => {
   for (const [y, e] of [[2024, '2024-03-31'], [2025, '2025-04-20'], [2026, '2026-04-05'], [2027, '2027-03-28'], [2028, '2028-04-16']]) A.equal(M.iso(M.easter(y)), e);
-  A.deepEqual([...M.holidays(2027, { carnaval: true, municipal: '06-24' }).keys()].sort((a, b) => a - b).map(d => M.iso(d).slice(5)),
+  A.deepEqual([...M.holidays(2027, { carnival: true, municipal: '06-24' }).keys()].sort((a, b) => a - b).map(d => M.iso(d).slice(5)),
     ['01-01', '02-09', '03-26', '03-28', '04-25', '05-01', '05-27', '06-10', '06-24', '08-15', '10-05', '11-01', '12-01', '12-08', '12-25']);
 });
-test('folgas e feriados trabalhados', () => {
+test('extra days off and worked holidays', () => {
   const c = M.calendar(2027, { off: { '2027-12-24': true, '2027-06-10': false } });
   A(c.base[M.parse('2027-12-24') - c.lo]); A(!c.base[M.parse('2027-06-10') - c.lo]);
 });
-test('uma pessoa: igual à força bruta em 150 casos', () => {
+test('one person: matches brute force in 150 cases', () => {
   for (let k = 0; k < 150; k++) {
     const { c, rule } = mk(24, 4), ws = c.work.filter(t => t >= c.first && t <= c.last && !rule.block.has(t + c.lo));
     if (R() < .5 && ws.length) rule.lock.add(ws[ri(0, ws.length - 1)] + c.lo);
     const all = subsets(c, rule), v = M.solve(c, rule);
     if (!all.length) { A.equal(v, null); continue; }
-    A(all.some(x => x.every((q, t) => q === v[t])), 'cumpre as regras');
+    A(all.some(x => x.every((q, t) => q === v[t])), 'meets the rules');
     A(Math.abs(M.own(c, v) - Math.max(...all.map(x => M.own(c, x)))) < 1e-6);
   }
 });
-test('regras impossíveis devolvem de quem são', () => {
+test('impossible rules report whose they are', () => {
   const c = M.calendar(2027, {}), z = new Uint8Array(c.n), rule = { days: 5, min: 1, long: 10, month: 0, block: new Set, lock: new Set };
   A.deepEqual(M.suggest([c], [rule], [z], 1), { bad: 0 });
 });
-test('duas pessoas: pelo menos 85% no ótimo em 60 casos', () => {
+test('two people: at least 85% optimal in 60 cases', () => {
   let ok = 0, n = 0;
   for (let k = 0; k < 60; k++) {
     const a = mk(18, 3), b = mk(18, 3); b.rule.block = new Set(a.rule.block);
@@ -53,7 +53,7 @@ test('duas pessoas: pelo menos 85% no ótimo em 60 casos', () => {
   }
   A(ok / n >= .85, `${ok}/${n}`);
 });
-test('plano definitivo não muda e atrai os outros', () => {
+test('a final plan never changes and attracts the others', () => {
   const cs = [{}, {}].map(p => M.calendar(2027, p)), rule = { days: 22, min: 1, long: 5, month: 0, block: new Set, lock: new Set };
   const f = M.mask(cs[1], [5, 6, 7, 8, 9].map(d => M.num(2027, 7, d))), g = M.suggest(cs, [rule, rule], [new Uint8Array(cs[0].n), f], 2, { frozen: [false, true] });
   A.equal(g.vs[1], f); A(g.vs[0][M.num(2027, 7, 7) - cs[0].lo]);
