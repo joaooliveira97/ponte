@@ -1,11 +1,14 @@
-# Regras do projeto
+# Project rules
 
-- **Dados só no browser.** Nada do que a pessoa introduz sai do dispositivo. Não retires nem alargues a Content Security Policy de `index.html`.
-- **Sem recursos externos.** Nada de fontes, scripts, imagens, analytics ou embeds de outros sites. Links normais são permitidos.
-- **Sem dependências nem build.** Os ficheiros são servidos como estão.
-- **Planos colados são dados de terceiros.** Passam sempre por `clean()` e os textos por `esc()` antes de entrarem na página.
-- **Acessibilidade WCAG 2.2 AA** em claro e escuro: contraste, teclado, foco visível e etiquetas.
-- **Alterações ao motor** têm de passar `node --test testes/*.test.js`.
-- **Design:** segue `DESIGN.md`. Textos em português de Portugal.
-- **Se um dia houver** contas, sincronização, estatísticas ou pagamentos, é preciso rever o RGPD e acrescentar política de privacidade antes de publicar.
-- **Versão:** está só em `index.html` (`#versao`) e segue o SemVer. Muda-a quando uma alteração for visível para quem usa a página.
+- **Data stays in the browser.** Nothing a person enters leaves the device. Don't remove or loosen the Content Security Policy in `index.html`.
+- **No external resources.** No fonts, scripts, images, analytics or embeds from other sites. Ordinary links are fine.
+- **No dependencies, no build.** Files are served as they are.
+- **Pasted plans are untrusted.** They always go through `clean()`, and text goes through `esc()` before it reaches the page.
+- **WCAG 2.2 AA** in light and dark: contrast, keyboard, visible focus and labels.
+- **Engine changes** must pass `node --test tests/*.test.js`.
+- **Language:** code, comments, commits, pull requests and docs in English. Text shown on the page in European Portuguese (pt-PT).
+- **Design:** follow `DESIGN.md`.
+- **Version:** it lives only in `index.html` (`#version`) and follows SemVer. Change it when a change is visible to people using the page.
+- **Branches:** type and what is being done, such as `feat/share-link`. `main` only takes pull requests.
+- **No Claude session links** in commits or pull requests.
+- **If accounts, sync, analytics or payments are ever added,** review GDPR and add a privacy policy before publishing.

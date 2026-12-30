@@ -1,31 +1,32 @@
-// Interface. O estado S é um objeto simples; draw() desenha tudo a partir dele.
+// User interface. The state S is a plain object; draw() renders everything from it.
+// Text shown to people is in Portuguese (pt-PT).
 {
-const M = Motor, $ = i => document.getElementById(i), KEY = 'ferias-v1', ANOS = [2027, 2028];
+const M = Engine, $ = i => document.getElementById(i), KEY = 'ponte-v1', YEARS = [2027, 2028];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const SEM = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
-// A letra a seguir à data só distingue cidades com o mesmo feriado.
-const CID = [['','Nenhum'],['05-12','Aveiro, 12 mai'],['06-24','Braga, 24 jun'],['08-22','Bragança, 22 ago'],['07-04','Coimbra, 4 jul'],['06-29','Évora, 29 jun'],['09-07','Faro, 7 set'],['11-27','Guarda, 27 nov'],['05-22','Leiria, 22 mai'],['06-13','Lisboa, 13 jun'],['05-23','Portalegre, 23 mai'],['06-24p','Porto, 24 jun'],['03-19','Santarém, 19 mar'],['09-15','Setúbal, 15 set'],['08-20','Viana do Castelo, 20 ago'],['06-13v','Vila Real, 13 jun'],['09-21','Viseu, 21 set']];
+const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const WEEKDAYS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+// The letter after a date only tells apart cities that share the same holiday.
+const CITIES = [['','Nenhum'],['05-12','Aveiro, 12 mai'],['06-24','Braga, 24 jun'],['08-22','Bragança, 22 ago'],['07-04','Coimbra, 4 jul'],['06-29','Évora, 29 jun'],['09-07','Faro, 7 set'],['11-27','Guarda, 27 nov'],['05-22','Leiria, 22 mai'],['06-13','Lisboa, 13 jun'],['05-23','Portalegre, 23 mai'],['06-24p','Porto, 24 jun'],['03-19','Santarém, 19 mar'],['09-15','Setúbal, 15 set'],['08-20','Viana do Castelo, 20 ago'],['06-13v','Vila Real, 13 jun'],['09-21','Viseu, 21 set']];
 const TOOLS = { vac: ['Férias', 'Clica ou arrasta para marcar e desmarcar férias.'], lock: ['Fixar', 'Dias de que precisas mesmo. As sugestões nunca lhes mexem.'], block: ['Bloquear', 'Dias em que não dá para tirar férias.'], off: ['Folga', 'Dias livres sem gastar férias. Num feriado, diz que se trabalha.'] };
 const range = (a, b) => { const o = []; for (let d = M.parse(a); d <= M.parse(b); d++) if (M.wd(d) % 6) o.push(M.iso(d)); return o; };
-const person = (name, days, x = {}) => ({ name, days, municipal: null, carnaval: null, min: null, long: null, month: null, vac: [], lock: [], block: {}, off: {}, inc: true, ...x });
-const REGRAS = { municipal: '', carnaval: true, min: 1, long: 10, month: 0 };
-const empty = () => ({ year: 2027, w: 1, all: { ...REGRAS, block: {}, off: {} }, people: [person('Eu', 22)] });
-const sample = () => ({ year: 2027, w: 1, all: { ...REGRAS, municipal: '06-13', block: {}, off: { '2027-12-24': true } },
+const person = (name, days, x = {}) => ({ name, days, municipal: null, carnival: null, min: null, long: null, month: null, vac: [], lock: [], block: {}, off: {}, inc: true, ...x });
+const RULES = { municipal: '', carnival: true, min: 1, long: 10, month: 0 };
+const empty = () => ({ year: 2027, w: 1, all: { ...RULES, block: {}, off: {} }, people: [person('Eu', 22)] });
+const sample = () => ({ year: 2027, w: 1, all: { ...RULES, municipal: '06-13', block: {}, off: { '2027-12-24': true } },
   people: [person('Eu', 22, { month: 8, vac: [...range('2027-07-12', '2027-07-14'), ...range('2027-08-02', '2027-08-13')] }),
     person('Marta', 25, { municipal: '06-24p', min: 2, vac: ['2027-05-13', '2027-05-14', ...range('2027-08-16', '2027-08-27')], lock: ['2027-05-14'], block: Object.fromEntries(range('2027-09-01', '2027-09-15').map(d => [d, true])) })] });
 
-// Um plano pode vir colado de fora: só passa o que tem a forma e os limites certos. Devolve null se não for um plano.
+// A plan can be pasted from outside: only values with the right shape and limits get through. Returns null if it isn't a plan.
 function clean(s) {
   if (!s || !Array.isArray(s.people) || !s.people.length || !s.all) return null;
   const day = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(M.parse(d)) && M.iso(M.parse(d)) === d;
   const int = (v, a, b, z) => Number.isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : z;
   const days = a => Array.isArray(a) ? [...new Set(a.filter(day))].sort() : [];
   const map = o => Object.fromEntries(Object.entries(o || {}).filter(([d, v]) => day(d) && typeof v === 'boolean'));
-  const rules = (o, z) => ({ municipal: CID.some(c => c[0] === o.municipal) ? o.municipal : z.municipal, carnaval: typeof o.carnaval === 'boolean' ? o.carnaval : z.carnaval,
+  const rules = (o, z) => ({ municipal: CITIES.some(c => c[0] === o.municipal) ? o.municipal : z.municipal, carnival: typeof o.carnival === 'boolean' ? o.carnival : z.carnival,
     min: int(o.min, 1, 10, z.min), long: int(o.long, 0, 22, z.long), month: int(o.month, 0, 12, z.month), block: map(o.block), off: map(o.off) });
-  const none = { municipal: null, carnaval: null, min: null, long: null, month: null };
-  return { year: ANOS.includes(s.year) ? s.year : ANOS[0], w: [0, 1, 3].includes(s.w) ? s.w : 1, all: rules(s.all, REGRAS),
+  const none = { municipal: null, carnival: null, min: null, long: null, month: null };
+  return { year: YEARS.includes(s.year) ? s.year : YEARS[0], w: [0, 1, 3].includes(s.w) ? s.w : 1, all: rules(s.all, RULES),
     people: s.people.slice(0, 4).map((p, i) => { p = p || {}; const vac = days(p.vac);
       return { name: String(p.name ?? '').trim().slice(0, 40) || `Pessoa ${i + 1}`, days: int(p.days, 1, 60, 22), ...rules(p, none), vac, lock: days(p.lock).filter(d => vac.includes(d)), inc: p.inc !== false }; }) };
 }
@@ -35,12 +36,12 @@ try { S = clean(JSON.parse(localStorage[KEY])); } catch {}
 S ||= sample();
 const save = () => { try { localStorage[KEY] = JSON.stringify(S); } catch {} };
 const push = () => { hist.push(JSON.stringify([S, target, [...rejected]])); if (hist.length > 60) hist.shift(); };
-const eff = (p, k) => p[k] ?? S.all[k];                 // exceção da pessoa, senão a regra de todos
+const eff = (p, k) => p[k] ?? S.all[k];                 // the person's exception, else the shared rule
 const blocked = (p, d) => p ? p.block[d] ?? S.all.block[d] ?? false : !!S.all.block[d];
-const calOf = p => M.calendar(S.year, { municipal: (p ? eff(p, 'municipal') : S.all.municipal).slice(0, 5), carnaval: p ? eff(p, 'carnaval') : S.all.carnaval, off: { ...S.all.off, ...(p ? p.off : {}) } });
+const calOf = p => M.calendar(S.year, { municipal: (p ? eff(p, 'municipal') : S.all.municipal).slice(0, 5), carnival: p ? eff(p, 'carnival') : S.all.carnival, off: { ...S.all.off, ...(p ? p.off : {}) } });
 const ruleOf = p => ({ days: p.days, min: eff(p, 'min'), long: eff(p, 'long'), month: eff(p, 'month'), lock: new Set(p.lock.map(M.parse)),
   block: new Set([...Object.keys(S.all.block), ...Object.keys(p.block)].filter(d => blocked(p, d)).map(M.parse)) });
-const fmt = n => { const d = new Date(n * 864e5); return `${d.getUTCDate()}\u00a0${MES[d.getUTCMonth()].slice(0, 3)}`; };
+const fmt = n => { const d = new Date(n * 864e5); return `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()].slice(0, 3)}`; };
 const span = (a, b) => a === b ? fmt(a) : `${fmt(a)} a ${fmt(b)}`;
 const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 const tot = bs => bs.reduce((s, b) => s + b.len, 0);
@@ -49,7 +50,7 @@ function ctx() {
   const cals = S.people.map(calOf), rules = S.people.map(ruleOf), vs = S.people.map((p, i) => M.mask(cals[i], p.vac.map(M.parse)));
   return { cals, rules, vs, brk: vs.map((v, i) => M.breaks(cals[i], v)), tog: M.shared(cals, vs) };
 }
-function hunks(c) {                                      // diferenças entre o plano e a sugestão, agrupadas por pausa
+function hunks(c) {                                      // differences between the plan and the suggestion, grouped by break
   if (!target) return [];
   const out = [];
   S.people.forEach((p, i) => {
@@ -75,14 +76,14 @@ function suggest() {
   if (r.bad !== undefined) {
     const p = S.people[r.bad], u = c.rules[r.bad]; target = null;
     err = p.lock.length > p.days ? `${p.name} tem ${p.lock.length} dias fixos mas só ${p.days} dias de férias.`
-      : `Não há forma de cumprir todas as regras de ${p.name}: ${pl(p.days, 'dia', 'dias')}, no mínimo ${pl(u.min, 'seguido', 'seguidos')}${u.long ? `, um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MES[u.month - 1]}` : ''}` : ''}, com os dias fixos e bloqueados. Alivia uma delas.`;
+      : `Não há forma de cumprir todas as regras de ${p.name}: ${pl(p.days, 'dia', 'dias')}, no mínimo ${pl(u.min, 'seguido', 'seguidos')}${u.long ? `, um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MONTHS[u.month - 1]}` : ''}` : ''}, com os dias fixos e bloqueados. Alivia uma delas.`;
   } else { target = r.vs.map((v, i) => frozen[i] ? null : [...v].flatMap((x, t) => x ? [M.iso(t + c.cals[i].lo)] : [])); rejected = new Set(); }
   draw();
 }
 
 function setDay(d, on) {
   const p = S.people[act], n = M.parse(d);
-  if (p) rejected.add(act + d);                          // o que marcas à mão ganha à sugestão aberta
+  if (p) rejected.add(act + d);                          // days marked by hand win over the open suggestion
   if (!p) { if (tool === 'block' || tool === 'off') { if (on) S.all[tool][d] = true; else if (tool === 'off' && isHol(null, n)) S.all.off[d] = false; else delete S.all[tool][d]; } return; }
   const tog = (k, v) => p[k] = v ? [...new Set([...p[k], d])].sort() : p[k].filter(x => x !== d), c = calOf(p), base = c.base[n - c.lo];
   if (tool === 'vac') { if (on && (base || blocked(p, d))) return; tog('vac', on); if (!on) tog('lock', false); }
@@ -106,7 +107,7 @@ function draw() {
     const k = M.check(c.cals[i], c.vs[i], c.rules[i]), u = c.rules[i], w = [];
     if (k.over) w.push(`${pl(k.over, 'dia', 'dias')} a mais`);
     if (k.short.length) w.push(`${pl(k.short.length, 'período', 'períodos')} com menos de ${u.min} dias`);
-    if (!k.long && k.used) w.push(`Falta um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MES[u.month - 1]}` : ''}`);
+    if (!k.long && k.used) w.push(`Falta um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MONTHS[u.month - 1]}` : ''}`);
     return `<div><p class="who">${who(i)}</p><p><b>${tot(c.brk[i])}</b> dias de descanso</p><p>${k.used} de ${p.days} de férias, ${pl(c.brk[i].length, 'pausa', 'pausas')}${p.inc ? '' : ', definitivo'}</p>${w.map(x => `<p class="warn">${x}</p>`).join('')}</div>`;
   }).join('') + (P.length > 1 ? `<div><p class="who"><i class="sun"></i>Juntos</p><p><b>${tot(c.tog)}</b> dias</p><p>com todos de folga</p></div>` : '');
 
@@ -115,8 +116,8 @@ function draw() {
   const blk = P.map((p, i) => new Set([...c.rules[i].block])), vac = P.map(p => new Set(p.vac)), lock = P.map(p => new Set(p.lock));
   const state = (i, n) => { const d = M.iso(n), id = i + d, work = !c.cals[i].base[n - c.cals[i].lo], v = work && vac[i].has(d);
     return del.has(id) ? 'del' : add.has(id) ? 'add' : v ? lock[i].has(d) ? 'k' : 'v' : work && blk[i].has(n) ? 'x' : inB(c.brk[i], n) ? 'r' : ''; };
-  const bar = s => s === 'add' ? 'a' : s && s !== 'x' ? 'b' : s;       // barras do mesmo tipo unem-se de um dia para o outro
-  $('cal').innerHTML = MES.map((m, mi) => {
+  const bar = s => s === 'add' ? 'a' : s && s !== 'x' ? 'b' : s;       // bars of the same kind join from one day to the next
+  $('cal').innerHTML = MONTHS.map((m, mi) => {
     const a = M.num(y, mi + 1, 1), z = mi === 11 ? M.num(y, 12, 31) : M.num(y, mi + 2, 1) - 1; let h = '';
     for (let n = a; n <= z; n++) {
       const d = M.iso(n), w = M.wd(n), hol = cal.hol.get(n), txt = [], first = n === a || w === 1, last = n === z || w === 0, t = inB(c.tog, n);
@@ -124,7 +125,7 @@ function draw() {
         const s = state(i, n), say = { del: 'sugestão de tirar férias', add: 'sugestão de juntar férias', k: 'férias fixas', v: 'férias', x: 'bloqueado' }[s]; if (say) txt.push(`${p.name}: ${say}`);
         return `<i class="l ${s}${s && (first || bar(state(i, n - 1)) !== bar(s)) ? ' s' : ''}${s && (last || bar(state(i, n + 1)) !== bar(s)) ? ' e' : ''}" style="--c:var(--p${i})"></i>`;
       }).join('');
-      const tip = esc(`${SEM[w]}, ${n - a + 1} de ${m}${hol ? `, ${hol}` : ''}${txt.length ? `. ${txt.join('. ')}` : ''}`);
+      const tip = esc(`${WEEKDAYS[w]}, ${n - a + 1} de ${m}${hol ? `, ${hol}` : ''}${txt.length ? `. ${txt.join('. ')}` : ''}`);
       h += `<button class="d${hol ? ' off' : ''}${w % 6 ? '' : ' we'}${t ? ' all' : ''}${t && (first || !inB(c.tog, n - 1)) ? ' as' : ''}${t && (last || !inB(c.tog, n + 1)) ? ' ae' : ''}${n === today ? ' now' : ''}" data-d="${d}" tabindex="${d === (focus || `${y}-01-01`) ? 0 : -1}" title="${tip}" aria-label="${tip}"${n === a ? ` style="grid-column:${(w + 6) % 7 + 1}"` : ''}><b>${n - a + 1}</b>${lanes}</button>`;
     }
     return `<section><h3>${m}</h3><div class="g">${['S','T','Q','Q','S','S','D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${h}</div></section>`;
@@ -140,7 +141,7 @@ function form(all) {
   $('form').innerHTML = `<h2>${all ? 'Regras para todos' : 'Regras'}</h2>` + (all ? '<p class="note">Valem para toda a gente. Cada pessoa pode ter exceções na sua ficha.</p>' : '') + '<div class="list">'
     + (all ? '' : `<label><span>Nome</span><input id="f-name" data-f="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label><label><span>Dias de férias</span><input id="f-days" data-f="days" type="number" inputmode="numeric" min="1" max="60" value="${p.days}"></label>
        <label><span>Plano definitivo<small>As sugestões não lhe mexem</small></span><input type="checkbox" role="switch" id="f-inc" data-f="inc"${p.inc ? '' : ' checked'}></label>`)
-    + sel('min', 'Mínimo seguido', nums(1, 10)) + sel('long', 'Período longo', nums(0, 22, 'Não preciso')) + sel('month', 'Mês desse período', [[0, 'Qualquer'], ...MES.map((m, i) => [i + 1, m])]) + sel('municipal', 'Feriado municipal', CID) + sel('carnaval', 'Carnaval', [[true, 'Folga'], [false, 'Trabalha-se']]) + '</div>'
+    + sel('min', 'Mínimo seguido', nums(1, 10)) + sel('long', 'Período longo', nums(0, 22, 'Não preciso')) + sel('month', 'Mês desse período', [[0, 'Qualquer'], ...MONTHS.map((m, i) => [i + 1, m])]) + sel('municipal', 'Feriado municipal', CITIES) + sel('carnival', 'Carnaval', [[true, 'Folga'], [false, 'Trabalha-se']]) + '</div>'
     + (all ? '' : `<div class="row">${ex ? `<button class="plain" data-a="noex">Limpar ${pl(ex, 'exceção', 'exceções')} no calendário</button>` : ''}<button class="plain" data-a="clear">Apagar férias não fixas</button>${S.people.length > 1 ? '<button class="plain warn" data-a="rm">Retirar pessoa</button>' : ''}</div>`);
 }
 
@@ -171,9 +172,9 @@ $('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (
 $('tools').onclick = e => { const k = e.target.dataset.k; if (k) { tool = k; draw(); $('tools').querySelector(`[data-k=${k}]`).focus(); } };
 $('form').onchange = e => { const k = e.target.dataset.f, v = e.target.value, o = S.people[act] || S.all; if (!k) return; push();
   if (k === 'name') o.name = v.trim() || o.name; else if (k === 'days') o.days = Math.min(60, Math.max(1, Math.round(+v) || o.days)); else if (k === 'inc') o.inc = !e.target.checked;
-  else o[k] = v === '' ? null : k === 'municipal' ? (v === '-' ? '' : v) : k === 'carnaval' ? v === 'true' : +v;
+  else o[k] = v === '' ? null : k === 'municipal' ? (v === '-' ? '' : v) : k === 'carnival' ? v === 'true' : +v;
   if (k !== 'name') drop(); if (k === 'inc') sug(ctx(), []); later(e.target.id); };
-// Espera pelo fim do gesto do interruptor e pela mudança de foco antes de redesenhar.
+// Wait for the switch animation and the focus change before redrawing.
 const later = id => setTimeout(() => { const f = document.activeElement?.id || id; draw(); $(f)?.focus({ preventScroll: true }); }, document.activeElement?.type === 'checkbox' ? 200 : 0);
 $('form').onclick = e => { const a = e.target.dataset.a, p = S.people[act]; if (!a) return; push(); drop();
   if (a === 'noex') { p.block = {}; p.off = {}; } if (a === 'clear') p.vac = p.lock.slice(); if (a === 'rm') { S.people.splice(act, 1); act = 0; } draw(); };
@@ -186,7 +187,7 @@ $('sug').onclick = e => { const b = e.target.closest('button'); if (!b) return; 
   if (b.dataset.h) { const h = hs[+b.dataset.h]; if (b.dataset.v === '1') apply(h); else h.days.forEach(d => rejected.add(h.i + d)); }
   draw(); $('sug').querySelector('[data-h],[data-a]')?.focus({ preventScroll: true }); };
 
-// Marcar dias: rato arrasta; toque e teclado marcam um dia de cada vez, para não prender o scroll.
+// Marking days: the mouse drags; touch and keyboard mark one day at a time, so scrolling still works.
 let drag = null, mouse = false; const cal = $('cal'), dayAt = e => e.target.closest?.('[data-d]')?.dataset.d;
 const start = d => { push(); const on = !isOn(d); focus = d; setDay(d, on); draw(); return on; };
 cal.onpointerdown = e => { mouse = e.pointerType === 'mouse'; const d = dayAt(e); if (mouse && d && e.button === 0) { e.preventDefault(); drag = { on: start(d), last: d }; } };
@@ -197,7 +198,7 @@ cal.onkeydown = e => { const d = dayAt(e), s = { ArrowLeft: -1, ArrowRight: 1, A
   const t = cal.querySelector(`[data-d="${M.iso(M.parse(d) + s)}"]`); if (t) { cal.querySelector('[tabindex="0"]').tabIndex = -1; t.tabIndex = 0; focus = t.dataset.d; t.focus(); } };
 addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); undo(); } });
 
-// Folha inferior nos ecrãs estreitos
+// Bottom sheet on narrow screens
 const side = $('side'), narrow = () => matchMedia('(max-width:999px)').matches, rest = ['left', 'top', 'dock'].map($); let opener = null;
 function sheet(p) {
   if (!narrow()) return;
@@ -220,7 +221,7 @@ $('year').onchange = e => { push(); S.year = +e.target.value; focus = null; drop
 $('undo').onclick = undo;
 $('menu').onclick = e => { const m = e.target.dataset.m; if (!m) return; $('menu').hidePopover();
   if (m === 'share') { $('code').value = JSON.stringify(S); $('msg').textContent = ''; $('share').showModal(); return; }
-  if (m === 'wipe') {                                      // apaga mesmo: nem o histórico para desfazer fica
+  if (m === 'wipe') {                                      // really wipes: not even the undo history is kept
     if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Confirmar: apagar tudo'; $('menu').showPopover(); return; }
     S = empty(); hist = []; act = 0; tool = 'vac'; drop(); draw(); try { localStorage.removeItem(KEY); } catch {} $('live').textContent = 'Dados apagados'; return; }
   push(); S = m === 'empty' ? empty() : sample(); act = 0; tool = 'vac'; drop(); draw(); };

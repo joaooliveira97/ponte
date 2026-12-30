@@ -1,37 +1,37 @@
 # Design
 
-Base: Apple Human Interface Guidelines, adaptadas à web. O calendário é o conteúdo; tudo o resto recua.
+Based on Apple's Human Interface Guidelines, adapted to the web. The calendar is the content; everything else steps back.
 
-## Regras
-- **Letra:** a do sistema (`system-ui`), que nos aparelhos Apple é a San Francisco. Não se incluem a San Francisco nem os SF Symbols no projeto: a licença não permite usá-los na web. Os ícones são SVG próprios.
-- **Sem terceiros:** nenhum pedido externo, cookie ou analytics.
-- **Cor com significado:** azul para ações, vermelho para feriados e avisos, amarelo só para dias em que todos estão de folga, uma cor por pessoa. Nunca só a cor: há texto, padrão ou etiqueta a dizer o mesmo.
-- **Superfícies:** fundo cinzento, cartões brancos sem sombra. Só flutua, translúcido, o que tem conteúdo a passar por baixo (barra superior e barra inferior).
-- **Listas agrupadas:** nome à esquerda, valor à direita, linha fina entre elas.
-- **Alvos de toque:** 44 px de altura. Os dias têm cerca de 38 px de largura num telemóvel. Campos com 16 px ou mais, para o iPhone não ampliar a página.
+## Rules
+- **Type:** the system font (`system-ui`), which is San Francisco on Apple devices. San Francisco and SF Symbols are not bundled: their license doesn't allow use on the web. Icons are our own SVGs.
+- **No third parties:** no external requests, cookies or analytics.
+- **Color carries meaning:** blue for actions, red for holidays and warnings, yellow only for days when everyone is off, one color per person. Never color alone: text, a pattern or a label says the same.
+- **Surfaces:** gray background, white cards without shadows. Only what has content scrolling under it floats and is translucent (top bar and bottom bar).
+- **Grouped lists:** name on the left, value on the right, a thin line between rows.
+- **Touch targets:** 44 px tall. Days are about 38 px wide on a phone. Fields use 16 px or more, so iPhones don't zoom the page.
 
 ## Tokens
-Vivem em `css/estilo.css`, em `:root`, com valores para claro e escuro via `light-dark()`.
+They live in `css/style.css`, in `:root`, with light and dark values through `light-dark()`.
 
-| Grupo | Tokens |
+| Group | Tokens |
 | --- | --- |
-| Superfícies | `--bg` `--card` `--fill` `--raise` `--glass` |
-| Texto e linhas | `--ink` `--soft` `--line` |
-| Significado | `--tint` `--red` `--good` `--sun` |
-| Pessoas | `--p0` a `--p3` |
-| Cantos | `--r-s` 8, `--r-m` 12, `--r-l` 18 |
-| Movimento | `--ease-out`, `--ease-drawer` |
+| Surfaces | `--bg` `--card` `--fill` `--raise` `--glass` |
+| Text and lines | `--ink` `--soft` `--line` |
+| Meaning | `--tint` `--red` `--good` `--sun` |
+| People | `--p0` to `--p3` |
+| Corners | `--r-s` 8, `--r-m` 12, `--r-l` 18 |
+| Motion | `--ease-out`, `--ease-drawer` |
 
-## Movimento
-Segue os critérios do Emil Kowalski: só se anima o que é ocasional e tem um propósito.
+## Motion
+Follows Emil Kowalski's criteria: only occasional things with a purpose are animated.
 
-| Elemento | Decisão |
+| Element | Decision |
 | --- | --- |
-| Marcar dias, mudar de pessoa ou ferramenta | Sem animação: repete-se dezenas de vezes |
-| Premir um botão | `scale(.97)`, 140 ms |
-| Menu | Cresce a partir do botão, 160 ms |
-| Diálogo | `scale(.96)` e opacidade, 200 ms |
-| Sugestões novas | Sobem 8 px, 220 ms, só ao calcular |
-| Folha no telemóvel | Sobe em 380 ms, desce em 260 ms, segue o dedo e fecha com um gesto rápido |
+| Marking days, switching person or tool | No animation: repeated dozens of times |
+| Pressing a button | `scale(.97)`, 140 ms |
+| Menu | Grows from its button, 160 ms |
+| Dialog | `scale(.96)` and opacity, 200 ms |
+| New suggestions | Rise 8 px, 220 ms, only when calculated |
+| Sheet on phones | Rises in 380 ms, drops in 260 ms, follows the finger and closes with a flick |
 
-Com "reduzir movimento" ativo ficam só as mudanças de opacidade. "Reduzir transparência" e "aumentar contraste" também são respeitados.
+With "reduce motion" on, only opacity changes remain. "Reduce transparency" and "increase contrast" are respected too.
