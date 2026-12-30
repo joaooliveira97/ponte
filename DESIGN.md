@@ -9,6 +9,7 @@ Based on Apple's Human Interface Guidelines, adapted to the web. The calendar is
 - **Surfaces:** gray background, white cards without shadows. Only what has content scrolling under it floats and is translucent (top bar and bottom bar).
 - **Grouped lists:** name on the left, value on the right, a thin line between rows.
 - **Touch targets:** 44 px tall. Days are about 38 px wide on a phone. Fields use 16 px or more, so iPhones don't zoom the page.
+- **Suggestions on phones:** they open from the floating bar and from a button above the calendar, because the bar alone was hard to find.
 
 ## Tokens
 They live in `css/style.css`, in `:root`, with light and dark values through `light-dark()`.

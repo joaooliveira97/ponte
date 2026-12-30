@@ -101,7 +101,8 @@ function draw() {
   save(); $('year').value = y; $('undo').disabled = !hist.length;
   $('tabs').innerHTML = P.map((p, i) => `<button data-t="${i}" aria-pressed="${act === i}">${who(i)}</button>`).join('') + `<button data-t="${P.length}" aria-pressed="${all}">${T.everyone}</button>` + (P.length < 4 ? `<button class="new" data-t="new">${T.addPerson}</button>` : '');
   $('tools').innerHTML = TOOLS.filter(k => !all || k === 'block' || k === 'off').map(k => `<button data-k="${k}" aria-pressed="${tool === k}">${T.tools[k][0]}</button>`).join('');
-  $('hint').textContent = (all ? T.forEveryone + ' ' : '') + T.tools[tool][1];
+  $('hint').textContent = (all ? T.forEveryone + ' ' : '') + (tool === 'vac' && matchMedia('(pointer:coarse)').matches ? T.tapHint : T.tools[tool][1]);
+  $('see').textContent = T.see(hs.length);
 
   $('sum').innerHTML = P.map((p, i) => {
     const k = M.check(c.cals[i], c.vs[i], c.rules[i]), u = c.rules[i], w = [];
@@ -207,6 +208,7 @@ function sheet(p) {
   if (p) $('close').focus({ preventScroll: true }); else opener?.focus?.({ preventScroll: true });
 }
 $('dock').onclick = e => { if (e.target.dataset.p) sheet(e.target.dataset.p); };
+$('see').onclick = () => sheet('sug');
 $('close').onclick = $('scrim').onclick = () => sheet(null);
 addEventListener('keydown', e => { if (e.key === 'Escape' && side.classList.contains('open')) sheet(null); });
 matchMedia('(max-width:999px)').onchange = () => { side.classList.remove('open'); side.style.transform = ''; rest.forEach(x => x.inert = false); };

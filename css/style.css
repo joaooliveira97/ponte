@@ -79,7 +79,7 @@ input[type=checkbox]:checked{background:light-dark(#248a3d,#30a14e)}input[type=c
 .h .who{font-size:1rem}.h .who em{font-style:normal;font-size:1.25rem;line-height:1;width:12px}.h .go{margin-left:auto;flex:none;white-space:nowrap}.add2{color:var(--good)}.del2{color:var(--red)}
 .h .row{margin-top:4px}.h .row button{font-size:.9375rem}
 .fresh{transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}@starting-style{.fresh{opacity:0;transform:translateY(8px)}}
-#grab,#dock,#scrim{display:none}
+#grab,#dock,#scrim,#see{display:none}
 dialog{border:0;border-radius:var(--r-l);background:var(--card);color:var(--ink);padding:22px;width:min(480px,calc(100vw - 32px));gap:12px;box-shadow:0 20px 60px rgb(0 0 0/.3);opacity:0;transform:scale(.96);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out),display 200ms allow-discrete,overlay 200ms allow-discrete}
 dialog[open]{display:grid;opacity:1;transform:none}@starting-style{dialog[open]{opacity:0;transform:scale(.96)}}dialog::backdrop{background:rgb(0 0 0/.4)}dialog .row{justify-content:flex-end}
 textarea{width:100%;height:140px;border-radius:var(--r-m);background:var(--fill);padding:12px;font-size:1rem;overflow-wrap:anywhere;resize:vertical}
@@ -89,6 +89,7 @@ textarea{width:100%;height:140px;border-radius:var(--r-m);background:var(--fill)
 @media(max-width:999px){
 main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 #dock{display:flex;gap:8px;position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:99px;background:var(--glass);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px var(--line),0 8px 30px rgb(0 0 0/.18)}#dock button{padding:0 22px}
+#see{display:block}
 #scrim{display:block;position:fixed;inset:0;z-index:6;background:rgb(0 0 0/.4);opacity:0;pointer-events:none;transition:opacity 260ms var(--ease-out)}
 #side{position:fixed;z-index:7;inset:auto 0 0;margin:auto;max-width:600px;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:env(safe-area-inset-bottom,0px);transform:translateY(100%);visibility:hidden;transition:transform 260ms var(--ease-drawer),visibility 0s 260ms}
 #side.open{transform:none;visibility:visible;transition:transform 380ms var(--ease-drawer),visibility 0s}#side.open.drag{transition:none}#side.open~*{}body:has(#side.open) #scrim{opacity:1;pointer-events:auto}body:has(#side.open){overflow:hidden}
@@ -98,3 +99,5 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){button:active:not(.d,:disabled),#menu,dialog,.fresh{transform:none!important}#side,#side.open{transition:opacity 200ms ease,visibility 0s;transform:none;opacity:0}#side.open{opacity:1}@media(min-width:1000px){#side{opacity:1}}input[type=checkbox]::after{transition:none}}
 @media(prefers-reduced-transparency:reduce){header,#dock{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--soft:var(--ink);--line:var(--ink)}header,#dock{background:var(--bg)}}
+/* Browsers without light-dark(), such as iOS before 17.5, get the light colours */
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#f5f5f7;--card:#fff;--fill:#e8e8ed;--raise:#fff;--ink:#1d1d1f;--soft:#66666b;--line:#d2d2d7;--tint:#0066cc;--on-tint:#fff;--red:#c9001a;--good:#1a7431;--sun:#ffe89a;--p0:#0071e3;--p1:#a83fd6;--p2:#00808a;--p3:#c25100;--glass:rgb(245 245 247/.78)}input[type=checkbox]{background:#8a8a90}input[type=checkbox]:checked{background:#248a3d}}
