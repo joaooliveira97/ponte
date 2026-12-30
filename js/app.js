@@ -1,19 +1,21 @@
 // User interface. The state S is a plain object; draw() renders everything from it.
-// Text shown to people is in Portuguese (pt-PT).
+// Text shown to people comes from js/i18n.js, through T.
 {
 const M = Engine, $ = i => document.getElementById(i), KEY = 'ponte-v1', YEARS = [2027, 2028];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const MONTHS = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const WEEKDAYS = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+// Language: the saved choice, else the browser's, else English.
+const LANG = 'ponte-lang'; let lang = 'en', T;
+const setLang = l => { lang = l; T = I18N[l]; };
+{ let l = null; try { l = localStorage[LANG]; } catch {} setLang([l, ...(navigator.languages || [])].map(x => String(x).slice(0, 2)).find(x => Object.hasOwn(I18N, x)) || 'en'); }
 // The letter after a date only tells apart cities that share the same holiday.
-const CITIES = [['','Nenhum'],['05-12','Aveiro, 12 mai'],['06-24','Braga, 24 jun'],['08-22','Bragança, 22 ago'],['07-04','Coimbra, 4 jul'],['06-29','Évora, 29 jun'],['09-07','Faro, 7 set'],['11-27','Guarda, 27 nov'],['05-22','Leiria, 22 mai'],['06-13','Lisboa, 13 jun'],['05-23','Portalegre, 23 mai'],['06-24p','Porto, 24 jun'],['03-19','Santarém, 19 mar'],['09-15','Setúbal, 15 set'],['08-20','Viana do Castelo, 20 ago'],['06-13v','Vila Real, 13 jun'],['09-21','Viseu, 21 set']];
-const TOOLS = { vac: ['Férias', 'Clica ou arrasta para marcar e desmarcar férias.'], lock: ['Fixar', 'Dias de que precisas mesmo. As sugestões nunca lhes mexem.'], block: ['Bloquear', 'Dias em que não dá para tirar férias.'], off: ['Folga', 'Dias livres sem gastar férias. Num feriado, diz que se trabalha.'] };
+const CITIES = [['', null], ['05-12', 'Aveiro'], ['06-24', 'Braga'], ['08-22', 'Bragança'], ['07-04', 'Coimbra'], ['06-29', 'Évora'], ['09-07', 'Faro'], ['11-27', 'Guarda'], ['05-22', 'Leiria'], ['06-13', 'Lisboa'], ['05-23', 'Portalegre'], ['06-24p', 'Porto'], ['03-19', 'Santarém'], ['09-15', 'Setúbal'], ['08-20', 'Viana do Castelo'], ['06-13v', 'Vila Real'], ['09-21', 'Viseu']];
+const TOOLS = ['vac', 'lock', 'block', 'off'];
 const range = (a, b) => { const o = []; for (let d = M.parse(a); d <= M.parse(b); d++) if (M.wd(d) % 6) o.push(M.iso(d)); return o; };
 const person = (name, days, x = {}) => ({ name, days, municipal: null, carnival: null, min: null, long: null, month: null, vac: [], lock: [], block: {}, off: {}, inc: true, ...x });
 const RULES = { municipal: '', carnival: true, min: 1, long: 10, month: 0 };
-const empty = () => ({ year: 2027, w: 1, all: { ...RULES, block: {}, off: {} }, people: [person('Eu', 22)] });
+const empty = () => ({ year: 2027, w: 1, all: { ...RULES, block: {}, off: {} }, people: [person(T.me, 22)] });
 const sample = () => ({ year: 2027, w: 1, all: { ...RULES, municipal: '06-13', block: {}, off: { '2027-12-24': true } },
-  people: [person('Eu', 22, { month: 8, vac: [...range('2027-07-12', '2027-07-14'), ...range('2027-08-02', '2027-08-13')] }),
+  people: [person(T.me, 22, { month: 8, vac: [...range('2027-07-12', '2027-07-14'), ...range('2027-08-02', '2027-08-13')] }),
     person('Marta', 25, { municipal: '06-24p', min: 2, vac: ['2027-05-13', '2027-05-14', ...range('2027-08-16', '2027-08-27')], lock: ['2027-05-14'], block: Object.fromEntries(range('2027-09-01', '2027-09-15').map(d => [d, true])) })] });
 
 // A plan can be pasted from outside: only values with the right shape and limits get through. Returns null if it isn't a plan.
@@ -28,7 +30,7 @@ function clean(s) {
   const none = { municipal: null, carnival: null, min: null, long: null, month: null };
   return { year: YEARS.includes(s.year) ? s.year : YEARS[0], w: [0, 1, 3].includes(s.w) ? s.w : 1, all: rules(s.all, RULES),
     people: s.people.slice(0, 4).map((p, i) => { p = p || {}; const vac = days(p.vac);
-      return { name: String(p.name ?? '').trim().slice(0, 40) || `Pessoa ${i + 1}`, days: int(p.days, 1, 60, 22), ...rules(p, none), vac, lock: days(p.lock).filter(d => vac.includes(d)), inc: p.inc !== false }; }) };
+      return { name: String(p.name ?? '').trim().slice(0, 40) || T.personN(i + 1), days: int(p.days, 1, 60, 22), ...rules(p, none), vac, lock: days(p.lock).filter(d => vac.includes(d)), inc: p.inc !== false }; }) };
 }
 
 let S = null, act = 0, tool = 'vac', target = null, rejected = new Set(), hist = [], err = '', focus = null, fresh = false, busy = false;
@@ -41,9 +43,8 @@ const blocked = (p, d) => p ? p.block[d] ?? S.all.block[d] ?? false : !!S.all.bl
 const calOf = p => M.calendar(S.year, { municipal: (p ? eff(p, 'municipal') : S.all.municipal).slice(0, 5), carnival: p ? eff(p, 'carnival') : S.all.carnival, off: { ...S.all.off, ...(p ? p.off : {}) } });
 const ruleOf = p => ({ days: p.days, min: eff(p, 'min'), long: eff(p, 'long'), month: eff(p, 'month'), lock: new Set(p.lock.map(M.parse)),
   block: new Set([...Object.keys(S.all.block), ...Object.keys(p.block)].filter(d => blocked(p, d)).map(M.parse)) });
-const fmt = n => { const d = new Date(n * 864e5); return `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()].slice(0, 3)}`; };
-const span = (a, b) => a === b ? fmt(a) : `${fmt(a)} a ${fmt(b)}`;
-const pl = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const fmt = n => { const d = new Date(n * 864e5); return `${d.getUTCDate()}\u00a0${T.months[d.getUTCMonth()].slice(0, 3)}`; };
+const span = (a, b) => a === b ? fmt(a) : T.span(fmt(a), fmt(b));
 const tot = bs => bs.reduce((s, b) => s + b.len, 0);
 
 function ctx() {
@@ -70,13 +71,12 @@ const gainOf = (c, vs) => vs.reduce((s, v, i) => s + tot(M.breaks(c.cals[i], v))
 
 function suggest() {
   const c = ctx(), frozen = S.people.map(p => !p.inc); err = '';
-  if (frozen.every(Boolean)) { err = 'Todos os planos estão como definitivos. Inclui pelo menos uma pessoa.'; return draw(); }
+  if (frozen.every(Boolean)) { err = T.allFinal; return draw(); }
   const r = M.suggest(c.cals, c.rules, c.vs, S.w, { frozen });
   push();
   if (r.bad !== undefined) {
     const p = S.people[r.bad], u = c.rules[r.bad]; target = null;
-    err = p.lock.length > p.days ? `${p.name} tem ${p.lock.length} dias fixos mas só ${p.days} dias de férias.`
-      : `Não há forma de cumprir todas as regras de ${p.name}: ${pl(p.days, 'dia', 'dias')}, no mínimo ${pl(u.min, 'seguido', 'seguidos')}${u.long ? `, um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MONTHS[u.month - 1]}` : ''}` : ''}, com os dias fixos e bloqueados. Alivia uma delas.`;
+    err = p.lock.length > p.days ? T.tooManyFixed(p.name, p.lock.length, p.days) : T.impossible(p.name, p.days, u.min, u.long, T.months[u.month - 1]);
   } else { target = r.vs.map((v, i) => frozen[i] ? null : [...v].flatMap((x, t) => x ? [M.iso(t + c.cals[i].lo)] : [])); rejected = new Set(); }
   draw();
 }
@@ -99,17 +99,17 @@ function draw() {
   const c = ctx(), hs = hunks(c), P = S.people, y = S.year, all = act >= P.length;
   if (all && (tool === 'vac' || tool === 'lock')) tool = 'block';
   save(); $('year').value = y; $('undo').disabled = !hist.length;
-  $('tabs').innerHTML = P.map((p, i) => `<button data-t="${i}" aria-pressed="${act === i}">${who(i)}</button>`).join('') + `<button data-t="${P.length}" aria-pressed="${all}">Todos</button>` + (P.length < 4 ? '<button class="new" data-t="new">Juntar pessoa</button>' : '');
-  $('tools').innerHTML = Object.entries(TOOLS).filter(([k]) => !all || k === 'block' || k === 'off').map(([k, t]) => `<button data-k="${k}" aria-pressed="${tool === k}">${t[0]}</button>`).join('');
-  $('hint').textContent = (all ? 'Para todos. ' : '') + TOOLS[tool][1];
+  $('tabs').innerHTML = P.map((p, i) => `<button data-t="${i}" aria-pressed="${act === i}">${who(i)}</button>`).join('') + `<button data-t="${P.length}" aria-pressed="${all}">${T.everyone}</button>` + (P.length < 4 ? `<button class="new" data-t="new">${T.addPerson}</button>` : '');
+  $('tools').innerHTML = TOOLS.filter(k => !all || k === 'block' || k === 'off').map(k => `<button data-k="${k}" aria-pressed="${tool === k}">${T.tools[k][0]}</button>`).join('');
+  $('hint').textContent = (all ? T.forEveryone + ' ' : '') + T.tools[tool][1];
 
   $('sum').innerHTML = P.map((p, i) => {
     const k = M.check(c.cals[i], c.vs[i], c.rules[i]), u = c.rules[i], w = [];
-    if (k.over) w.push(`${pl(k.over, 'dia', 'dias')} a mais`);
-    if (k.short.length) w.push(`${pl(k.short.length, 'período', 'períodos')} com menos de ${u.min} dias`);
-    if (!k.long && k.used) w.push(`Falta um período de ${pl(u.long, 'dia', 'dias')}${u.month ? ` em ${MONTHS[u.month - 1]}` : ''}`);
-    return `<div><p class="who">${who(i)}</p><p><b>${tot(c.brk[i])}</b> dias de descanso</p><p>${k.used} de ${p.days} de férias, ${pl(c.brk[i].length, 'pausa', 'pausas')}${p.inc ? '' : ', definitivo'}</p>${w.map(x => `<p class="warn">${x}</p>`).join('')}</div>`;
-  }).join('') + (P.length > 1 ? `<div><p class="who"><i class="sun"></i>Juntos</p><p><b>${tot(c.tog)}</b> dias</p><p>com todos de folga</p></div>` : '');
+    if (k.over) w.push(T.over(k.over));
+    if (k.short.length) w.push(T.short(k.short.length, u.min));
+    if (!k.long && k.used) w.push(T.noLong(u.long, T.months[u.month - 1]));
+    return `<div><p class="who">${who(i)}</p><p><b>${tot(c.brk[i])}</b> ${T.rest}</p><p>${T.used(k.used, p.days, c.brk[i].length, !p.inc)}</p>${w.map(x => `<p class="warn">${x}</p>`).join('')}</div>`;
+  }).join('') + (P.length > 1 ? `<div><p class="who"><i class="sun"></i>${T.together}</p><p><b>${tot(c.tog)}</b> ${T.daysWord}</p><p>${T.allOff}</p></div>` : '');
 
   const add = new Set, del = new Set; hs.forEach(h => h.days.forEach(d => (h.kind === '+' ? add : del).add(h.i + d)));
   const inB = (bs, n) => bs.some(b => n >= b.a && n <= b.b), show = all ? null : P[act], cal = calOf(show), now = new Date, today = M.num(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -117,49 +117,49 @@ function draw() {
   const state = (i, n) => { const d = M.iso(n), id = i + d, work = !c.cals[i].base[n - c.cals[i].lo], v = work && vac[i].has(d);
     return del.has(id) ? 'del' : add.has(id) ? 'add' : v ? lock[i].has(d) ? 'k' : 'v' : work && blk[i].has(n) ? 'x' : inB(c.brk[i], n) ? 'r' : ''; };
   const bar = s => s === 'add' ? 'a' : s && s !== 'x' ? 'b' : s;       // bars of the same kind join from one day to the next
-  $('cal').innerHTML = MONTHS.map((m, mi) => {
+  $('cal').innerHTML = T.months.map((m, mi) => {
     const a = M.num(y, mi + 1, 1), z = mi === 11 ? M.num(y, 12, 31) : M.num(y, mi + 2, 1) - 1; let h = '';
     for (let n = a; n <= z; n++) {
       const d = M.iso(n), w = M.wd(n), hol = cal.hol.get(n), txt = [], first = n === a || w === 1, last = n === z || w === 0, t = inB(c.tog, n);
       const lanes = P.map((p, i) => {
-        const s = state(i, n), say = { del: 'sugestão de tirar férias', add: 'sugestão de juntar férias', k: 'férias fixas', v: 'férias', x: 'bloqueado' }[s]; if (say) txt.push(`${p.name}: ${say}`);
+        const s = state(i, n), say = T.says[s]; if (say) txt.push(`${p.name}: ${say}`);
         return `<i class="l ${s}${s && (first || bar(state(i, n - 1)) !== bar(s)) ? ' s' : ''}${s && (last || bar(state(i, n + 1)) !== bar(s)) ? ' e' : ''}" style="--c:var(--p${i})"></i>`;
       }).join('');
-      const tip = esc(`${WEEKDAYS[w]}, ${n - a + 1} de ${m}${hol ? `, ${hol}` : ''}${txt.length ? `. ${txt.join('. ')}` : ''}`);
+      const tip = esc(`${T.date(T.weekdays[w], n - a + 1, m)}${hol ? `, ${T.holidays[hol]}` : ''}${txt.length ? `. ${txt.join('. ')}` : ''}`);
       h += `<button class="d${hol ? ' off' : ''}${w % 6 ? '' : ' we'}${t ? ' all' : ''}${t && (first || !inB(c.tog, n - 1)) ? ' as' : ''}${t && (last || !inB(c.tog, n + 1)) ? ' ae' : ''}${n === today ? ' now' : ''}" data-d="${d}" tabindex="${d === (focus || `${y}-01-01`) ? 0 : -1}" title="${tip}" aria-label="${tip}"${n === a ? ` style="grid-column:${(w + 6) % 7 + 1}"` : ''}><b>${n - a + 1}</b>${lanes}</button>`;
     }
-    return `<section><h3>${m}</h3><div class="g">${['S','T','Q','Q','S','S','D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${h}</div></section>`;
+    return `<section><h3>${m}</h3><div class="g">${T.initials.map(x => `<span aria-hidden="true">${x}</span>`).join('')}${h}</div></section>`;
   }).join('');
   form(all); sug(c, hs); fresh = false;
 }
 
 function form(all) {
   const p = S.people[act], g = S.all, o = all ? g : p;
-  const sel = (k, lab, opts) => { const cur = opts.find(x => String(x[0]) === String(g[k])); return `<label><span>${lab}</span><select class="pick" id="f-${k}" data-f="${k}">${all ? '' : `<option value="">Como todos: ${cur ? cur[1] : g[k]}</option>`}${opts.map(([v, t]) => `<option value="${v === '' ? '-' : v}"${o[k] !== null && String(o[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; };
-  const nums = (a, b, z) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i ? pl(a + i, 'dia', 'dias') : z]);
+  const sel = (k, lab, opts) => { const cur = opts.find(x => String(x[0]) === String(g[k])); return `<label><span>${lab}</span><select class="pick" id="f-${k}" data-f="${k}">${all ? '' : `<option value="">${T.likeAll(cur ? cur[1] : g[k])}</option>`}${opts.map(([v, t]) => `<option value="${v === '' ? '-' : v}"${o[k] !== null && String(o[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; };
+  const nums = (a, b, z) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i ? T.days(a + i) : z]);
   const ex = all ? 0 : Object.keys(p.block).length + Object.keys(p.off).length;
-  $('form').innerHTML = `<h2>${all ? 'Regras para todos' : 'Regras'}</h2>` + (all ? '<p class="note">Valem para toda a gente. Cada pessoa pode ter exceções na sua ficha.</p>' : '') + '<div class="list">'
-    + (all ? '' : `<label><span>Nome</span><input id="f-name" data-f="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label><label><span>Dias de férias</span><input id="f-days" data-f="days" type="number" inputmode="numeric" min="1" max="60" value="${p.days}"></label>
-       <label><span>Plano definitivo<small>As sugestões não lhe mexem</small></span><input type="checkbox" role="switch" id="f-inc" data-f="inc"${p.inc ? '' : ' checked'}></label>`)
-    + sel('min', 'Mínimo seguido', nums(1, 10)) + sel('long', 'Período longo', nums(0, 22, 'Não preciso')) + sel('month', 'Mês desse período', [[0, 'Qualquer'], ...MONTHS.map((m, i) => [i + 1, m])]) + sel('municipal', 'Feriado municipal', CITIES) + sel('carnival', 'Carnaval', [[true, 'Folga'], [false, 'Trabalha-se']]) + '</div>'
-    + (all ? '' : `<div class="row">${ex ? `<button class="plain" data-a="noex">Limpar ${pl(ex, 'exceção', 'exceções')} no calendário</button>` : ''}<button class="plain" data-a="clear">Apagar férias não fixas</button>${S.people.length > 1 ? '<button class="plain warn" data-a="rm">Retirar pessoa</button>' : ''}</div>`);
+  $('form').innerHTML = `<h2>${all ? T.rulesAll : T.rules}</h2>` + (all ? `<p class="note">${T.rulesAllNote}</p>` : '') + '<div class="list">'
+    + (all ? '' : `<label><span>${T.name}</span><input id="f-name" data-f="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(p.name)}"></label><label><span>${T.vacationDays}</span><input id="f-days" data-f="days" type="number" inputmode="numeric" min="1" max="60" value="${p.days}"></label>
+       <label><span>${T.final}<small>${T.finalNote}</small></span><input type="checkbox" role="switch" id="f-inc" data-f="inc"${p.inc ? '' : ' checked'}></label>`)
+    + sel('min', T.min, nums(1, 10)) + sel('long', T.long, nums(0, 22, T.longNone)) + sel('month', T.month, [[0, T.anyMonth], ...T.months.map((m, i) => [i + 1, m])]) + sel('municipal', T.municipal, CITIES.map(([v, t]) => [v, t ? `${t}, ${fmt(M.parse(`2027-${v.slice(0, 5)}`))}` : T.none])) + sel('carnival', T.carnival, [[true, T.off], [false, T.works]]) + '</div>'
+    + (all ? '' : `<div class="row">${ex ? `<button class="plain" data-a="noex">${T.clearExceptions(ex)}</button>` : ''}<button class="plain" data-a="clear">${T.clearVacation}</button>${S.people.length > 1 ? `<button class="plain warn" data-a="rm">${T.removePerson}</button>` : ''}</div>`);
 }
 
 function sug(c, hs) {
-  const P = S.people, many = P.length > 1; let h = '<h2>Sugestões</h2>';
-  if (many) h += `<div class="list">${P.map((p, i) => `<label><span>Ajustar ${esc(p.name)}</span><input type="checkbox" role="switch" id="inc${i}" data-i="${i}"${p.inc ? ' checked' : ''}></label>`).join('')}<label><span>Prioridade</span><select class="pick" id="w">${[[0, 'Pausas de cada um'], [1, 'Equilíbrio'], [3, 'Dias juntos']].map(([v, t]) => `<option value="${v}"${S.w === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
-  const go = `<button class="${hs.length ? '' : 'main'}" data-a="go"${busy ? ' disabled' : ''}>${busy ? 'A calcular…' : target ? 'Sugerir outra vez' : 'Sugerir os melhores dias'}</button>`;
+  const P = S.people, many = P.length > 1; let h = `<h2>${T.suggestions}</h2>`;
+  if (many) h += `<div class="list">${P.map((p, i) => `<label><span>${T.adjust(esc(p.name))}</span><input type="checkbox" role="switch" id="inc${i}" data-i="${i}"${p.inc ? ' checked' : ''}></label>`).join('')}<label><span>${T.priority}</span><select class="pick" id="w">${[0, 1, 3].map((v, i) => [v, T.priorities[i]]).map(([v, t]) => `<option value="${v}"${S.w === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`;
+  const go = `<button class="${hs.length ? '' : 'main'}" data-a="go"${busy ? ' disabled' : ''}>${busy ? T.working : target ? T.again : T.suggest}</button>`;
   if (!hs.length) h += go;
   if (err) h += `<p class="warn">${esc(err)}</p>`;
-  if (target && !hs.length && !err) h += '<p class="note">Não há mais mudanças a propor.</p>';
+  if (target && !hs.length && !err) h += `<p class="note">${T.nothing}</p>`;
   if (hs.length) {
     const vs = c.vs.map((v, i) => { const m = v.slice(); hs.filter(h => h.i === i).forEach(h => h.days.forEach(d => m[M.parse(d) - c.cals[i].lo] = h.kind === '+' ? 1 : 0)); return m; });
-    h += `<div class="now2${fresh ? ' fresh' : ''}"><p><b>${gainOf(c, vs)}</b> dias de descanso${many ? ' ao todo' : ''}, agora ${gainOf(c, c.vs)}</p>${many ? `<p><b>${tot(M.shared(c.cals, vs))}</b> dias juntos, agora ${tot(c.tog)}</p>` : ''}</div>
-      <div class="row"><button class="main" data-a="all">Aceitar tudo</button><button data-a="none">Descartar</button></div><div class="hunks${fresh ? ' fresh' : ''}">`
-      + hs.map((x, k) => { const n = pl(x.days.length, 'dia', 'dias'), s = span(M.parse(x.days[0]), M.parse(x.days.at(-1)));
-        return `<div class="h"><div class="who"><em class="${x.kind === '+' ? 'add2' : 'del2'}">${x.kind}</em>${who(x.i)}<button class="plain go" data-go="${x.days[0]}" aria-label="Ver ${s} no calendário">${s}</button></div>
-        <p>${x.kind === '+' ? `Gasta ${n} e dá <span class="add2">${x.b.len} dias seguidos</span>, ${span(x.b.a, x.b.b)}` : `Liberta ${n} da pausa de ${span(x.b.a, x.b.b)}`}</p>
-        <div class="row"><button data-h="${k}" data-v="1" aria-label="Aceitar ${s}">Aceitar</button><button class="plain" data-h="${k}" data-v="0" aria-label="Rejeitar ${s}">Rejeitar</button></div></div>`; }).join('') + `</div>${go}`;
+    h += `<div class="now2${fresh ? ' fresh' : ''}"><p><b>${gainOf(c, vs)}</b> ${T.restNow(many, gainOf(c, c.vs))}</p>${many ? `<p><b>${tot(M.shared(c.cals, vs))}</b> ${T.togetherNow(tot(c.tog))}</p>` : ''}</div>
+      <div class="row"><button class="main" data-a="all">${T.acceptAll}</button><button data-a="none">${T.discard}</button></div><div class="hunks${fresh ? ' fresh' : ''}">`
+      + hs.map((x, k) => { const s = span(M.parse(x.days[0]), M.parse(x.days.at(-1)));
+        return `<div class="h"><div class="who"><em class="${x.kind === '+' ? 'add2' : 'del2'}">${x.kind}</em>${who(x.i)}<button class="plain go" data-go="${x.days[0]}" aria-label="${T.show(s)}">${s}</button></div>
+        <p>${x.kind === '+' ? `${T.spends(x.days.length)} <span class="add2">${T.inRow(x.b.len)}</span>, ${span(x.b.a, x.b.b)}` : T.frees(x.days.length, span(x.b.a, x.b.b))}</p>
+        <div class="row"><button data-h="${k}" data-v="1" aria-label="${T.accept} ${s}">${T.accept}</button><button class="plain" data-h="${k}" data-v="0" aria-label="${T.reject} ${s}">${T.reject}</button></div></div>`; }).join('') + `</div>${go}`;
   }
   $('sug').innerHTML = h;
 }
@@ -167,7 +167,7 @@ function sug(c, hs) {
 const drop = () => { target = null; err = ''; };
 const undo = () => { if (!hist.length) return; let r; [S, target, r] = JSON.parse(hist.pop()); rejected = new Set(r); act = Math.min(act, S.people.length); err = ''; draw(); };
 $('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (!t) return;
-  if (t === 'new') { push(); S.people.push(person(`Pessoa ${S.people.length + 1}`, 22)); act = S.people.length - 1; drop(); } else act = +t;
+  if (t === 'new') { push(); S.people.push(person(T.personN(S.people.length + 1), 22)); act = S.people.length - 1; drop(); } else act = +t;
   draw(); const b = $('tabs').querySelector('[aria-pressed=true]'); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); b.focus({ preventScroll: true }); if (t === 'new' && narrow()) sheet('form'); };
 $('tools').onclick = e => { const k = e.target.dataset.k; if (k) { tool = k; draw(); $('tools').querySelector(`[data-k=${k}]`).focus(); } };
 $('form').onchange = e => { const k = e.target.dataset.f, v = e.target.value, o = S.people[act] || S.all; if (!k) return; push();
@@ -181,7 +181,7 @@ $('form').onclick = e => { const a = e.target.dataset.a, p = S.people[act]; if (
 $('sug').onchange = e => { push(); drop(); if (e.target.id === 'w') S.w = +e.target.value; else S.people[+e.target.dataset.i].inc = e.target.checked; later(e.target.id); };
 $('sug').onclick = e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
   if (b.dataset.go) { focus = b.dataset.go; sheet(null); const t = cal.querySelector(`[data-d="${focus}"]`); t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); return; }
-  if (a === 'go') { busy = true; b.disabled = true; b.textContent = 'A calcular…'; setTimeout(() => { busy = false; fresh = true; suggest(); $('live').textContent = err || `${hunks(ctx()).length} mudanças sugeridas`; $('sug').querySelector('[data-a]')?.focus({ preventScroll: true }); }, 30); return; }
+  if (a === 'go') { busy = true; b.disabled = true; b.textContent = T.working; setTimeout(() => { busy = false; fresh = true; suggest(); $('live').textContent = err || T.changes(hunks(ctx()).length); $('sug').querySelector('[data-a]')?.focus({ preventScroll: true }); }, 30); return; }
   push(); const hs = hunks(ctx());
   if (a === 'all') { hs.forEach(apply); target = null; } if (a === 'none') target = null;
   if (b.dataset.h) { const h = hs[+b.dataset.h]; if (b.dataset.v === '1') apply(h); else h.days.forEach(d => rejected.add(h.i + d)); }
@@ -222,14 +222,29 @@ $('undo').onclick = undo;
 $('menu').onclick = e => { const m = e.target.dataset.m; if (!m) return; $('menu').hidePopover();
   if (m === 'share') { $('code').value = JSON.stringify(S); $('msg').textContent = ''; $('share').showModal(); return; }
   if (m === 'wipe') {                                      // really wipes: not even the undo history is kept
-    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = 'Confirmar: apagar tudo'; $('menu').showPopover(); return; }
-    S = empty(); hist = []; act = 0; tool = 'vac'; drop(); draw(); try { localStorage.removeItem(KEY); } catch {} $('live').textContent = 'Dados apagados'; return; }
+    if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = T.wipeSure; $('menu').showPopover(); return; }
+    S = empty(); hist = []; act = 0; tool = 'vac'; drop(); draw(); try { localStorage.removeItem(KEY); localStorage.removeItem(LANG); } catch {} $('live').textContent = T.wiped; return; }
   push(); S = m === 'empty' ? empty() : sample(); act = 0; tool = 'vac'; drop(); draw(); };
-$('menu').ontoggle = e => { if (e.newState === 'closed') { const b = $('menu').querySelector('[data-m=wipe]'); setTimeout(() => { if (!$('menu').matches(':popover-open')) { delete b.dataset.sure; b.textContent = 'Apagar dados deste browser'; } }, 200); } };
+$('menu').ontoggle = e => { if (e.newState === 'closed') { const b = $('menu').querySelector('[data-m=wipe]'); setTimeout(() => { if (!$('menu').matches(':popover-open')) { delete b.dataset.sure; b.textContent = T.wipe; } }, 200); } };
 $('done').onclick = () => $('share').close();
-$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('code').value); $('msg').textContent = 'Copiado.'; } catch { $('code').select(); $('msg').textContent = 'Selecionado. Copia com o teclado.'; } };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('code').value); $('msg').textContent = T.copied; } catch { $('code').select(); $('msg').textContent = T.selected; } };
 $('load').onclick = () => { let s = null; try { s = clean(JSON.parse($('code').value)); } catch {}
-  if (!s) { $('msg').textContent = 'Este texto não é um plano. Cola o texto completo que foi copiado.'; return; }
+  if (!s) { $('msg').textContent = T.notPlan; return; }
   push(); S = s; act = 0; drop(); draw(); $('share').close(); };
-draw();
+
+// Fixed texts: data-t is the text, data-l the label, data-html a text of ours with links.
+function texts() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-PT' : lang; document.title = T.title;
+  document.querySelectorAll('[data-t]').forEach(e => { if (T[e.dataset.t]) e.textContent = T[e.dataset.t]; });
+  document.querySelectorAll('[data-l]').forEach(e => { e.setAttribute('aria-label', T[e.dataset.l]); if (e.matches('button')) e.title = T[e.dataset.l]; });
+  document.querySelectorAll('[data-html]').forEach(e => { e.innerHTML = T[e.dataset.html]; });
+  $('version').textContent = T.version($('version').dataset.v);
+  $('lang').innerHTML = Object.entries(I18N).map(([k, t]) => `<option value="${k}" lang="${k}"${k === lang ? ' selected' : ''}>${t.language}</option>`).join('');
+}
+$('lang').onchange = e => {
+  const old = T; setLang(e.target.value); try { localStorage[LANG] = lang; } catch {}
+  S.people.forEach((p, i) => { if (p.name === old.me) p.name = T.me; else if (p.name === old.personN(i + 1)) p.name = T.personN(i + 1); });
+  err = ''; texts(); draw();
+};
+texts(); draw();
 }

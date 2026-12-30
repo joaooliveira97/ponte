@@ -1,5 +1,5 @@
 // Vacation engine: holidays, breaks and suggestions. No dependencies; runs in the browser and in Node.
-// Holiday names are shown to people, so they are in Portuguese.
+// Holidays are returned as keys; js/i18n.js holds their names.
 const Engine = (() => {
   const DAY = 864e5;
   const num = (y, m, d) => Date.UTC(y, m - 1, d) / DAY;            // day → integer
@@ -17,20 +17,20 @@ const Engine = (() => {
   // person: { municipal: 'MM-DD' | '', carnival: bool, off: { 'YYYY-MM-DD': true (day off) | false (working day) } }
   function holidays(y, person) {
     const p = easter(y), H = new Map([
-      [num(y, 1, 1), 'Ano Novo'], [p - 2, 'Sexta-feira Santa'], [p, 'Páscoa'], [num(y, 4, 25), 'Dia da Liberdade'],
-      [num(y, 5, 1), 'Dia do Trabalhador'], [p + 60, 'Corpo de Deus'], [num(y, 6, 10), 'Dia de Portugal'],
-      [num(y, 8, 15), 'Assunção de Nossa Senhora'], [num(y, 10, 5), 'Implantação da República'],
-      [num(y, 11, 1), 'Todos os Santos'], [num(y, 12, 1), 'Restauração da Independência'],
-      [num(y, 12, 8), 'Imaculada Conceição'], [num(y, 12, 25), 'Natal']]);
-    if (person.carnival) H.set(p - 47, 'Carnaval');
+      [num(y, 1, 1), 'newYear'], [p - 2, 'goodFriday'], [p, 'easter'], [num(y, 4, 25), 'freedom'],
+      [num(y, 5, 1), 'labour'], [p + 60, 'corpusChristi'], [num(y, 6, 10), 'portugal'],
+      [num(y, 8, 15), 'assumption'], [num(y, 10, 5), 'republic'],
+      [num(y, 11, 1), 'allSaints'], [num(y, 12, 1), 'independence'],
+      [num(y, 12, 8), 'immaculate'], [num(y, 12, 25), 'christmas']]);
+    if (person.carnival) H.set(p - 47, 'carnival');
     if (person.municipal) {
       const [m, d] = person.municipal.split('-').map(Number), n = num(y, m, d);
-      if (!H.has(n)) H.set(n, 'Feriado municipal');
+      if (!H.has(n)) H.set(n, 'municipal');
     }
     for (const [d, on] of Object.entries(person.off || {})) {
       const n = parse(d);
       if (new Date(n * DAY).getUTCFullYear() !== y) continue;
-      if (!on) H.delete(n); else if (!H.has(n)) H.set(n, 'Folga');
+      if (!on) H.delete(n); else if (!H.has(n)) H.set(n, 'dayOff');
     }
     return H;
   }
