@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Um envio novo cancela a execução anterior do mesmo branch ou pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -29,9 +34,6 @@ jobs:
       pages: write
       id-token: write
       contents: read
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
