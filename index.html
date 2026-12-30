@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8"><title>Marcação de férias</title>
+<meta name="claude:search" content="Planeador de férias para uma ou várias pessoas em Portugal. Marca-se dias num calendário anual com feriados, definem-se regras para todos e exceções por pessoa, e recebem-se sugestões em diff para aproveitar pontes e dias em conjunto. Visual sóbrio inspirado nas apps da Apple, com uma cor por pessoa e amarelo nos dias em conjunto. Também: mapa de férias, vacation planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f5f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="stylesheet" href="css/estilo.css"></head><body>
+<header id="top">
+  <h1>Férias</h1>
+  <select id="year" class="pick" aria-label="Ano"><option>2027</option><option>2028</option></select>
+  <button id="undo" class="icon" aria-label="Desfazer" title="Desfazer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+  <button id="more" class="icon" aria-label="Mais opções" title="Mais opções" popovertarget="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+  <div id="menu" popover><button data-m="share">Guardar ou abrir plano</button><button data-m="empty">Começar plano vazio</button><button data-m="sample">Abrir plano de exemplo</button></div>
+</header>
+<main>
+  <div id="left">
+    <div class="tabs" id="tabs" role="group" aria-label="Quem estás a editar"></div>
+    <div class="bar"><div class="seg" id="tools" role="group" aria-label="O que marcar"></div><p id="hint"></p></div>
+    <div id="sum"></div>
+    <div id="cal"></div>
+    <div class="key" style="--c:var(--p0)"><span><i class="l v s e"></i>férias</span><span><i class="l k s e"></i>fixo, não mexer</span><span><i class="l r s e"></i>folga dentro da pausa</span><span><i class="l x"></i>bloqueado</span><span><i class="l add s e"></i>sugestão de juntar</span><span><i class="l del s e"></i>sugestão de tirar</span><span><i class="sun"></i>todos de folga</span></div>
+    <p class="note">O plano fica guardado só neste browser.</p>
+  </div>
+  <div id="scrim"></div>
+  <aside id="side" aria-label="Sugestões e regras">
+    <div id="grab"><i></i><button id="close">Fechar</button></div>
+    <section id="sug" aria-label="Sugestões"></section>
+    <section id="form" aria-label="Regras"></section>
+  </aside>
+</main>
+<nav id="dock" aria-label="Painéis"><button data-p="form">Regras</button><button data-p="sug" class="main">Sugestões</button></nav>
+<dialog id="share" aria-labelledby="sh"><h2 id="sh">Guardar ou abrir plano</h2><p class="note">Este texto contém o plano inteiro, com nomes e datas. Copia-o para o guardar, ou cola outro para o abrir.</p><textarea id="code" aria-label="Texto do plano" spellcheck="false"></textarea><p id="msg" class="note" role="status"></p><div class="row"><button id="done">Fechar</button><button id="load">Abrir este texto</button><button id="copy" class="main">Copiar</button></div></dialog>
+<p id="live" class="sr" role="status"></p>
+<script src="js/motor.js"></script><script src="js/app.js"></script>
+</body></html>
